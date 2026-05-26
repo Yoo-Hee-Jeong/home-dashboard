@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리 집 대시보드 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0E0F11;
+    --bg2: #16181C;
+    --bg3: #1E2128;
+    --border: #2A2D35;
+    --text: #F0F0F0;
+    --muted: #6B7280;
+    --hint: #3A3D45;
+    --green: #34D399;
+    --green-dim: #0D2E22;
+    --red: #F87171;
+    --red-dim: #2D1515;
+    --blue: #60A5FA;
+    --blue-dim: #0D1F3C;
+    --amber: #FBBF24;
+    --amber-dim: #2D2008;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1.5rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+  }
+
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .header-left p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .date-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    margin-top: 2rem;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .metric {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+  .metric:hover { border-color: #3A3D50; }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .metric-value {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--hint);
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .neu { color: var(--text); }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.3rem 1.5rem;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: -0.01em;
+  }
+
+  .card-title .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    flex-shrink: 0;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .legend span {
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .leg-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  table.rt {
+    width: 100%;
+    font-size: 13px;
+    border-collapse: collapse;
+  }
+
+  table.rt td {
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  table.rt tr:last-child td { border-bottom: none; }
+  table.rt .lbl { color: var(--muted); font-size: 12px; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+
+  .br { background: var(--red-dim); color: var(--red); }
+  .bb { background: var(--blue-dim); color: var(--blue); }
+  .by { background: var(--amber-dim); color: var(--amber); }
+  .bg { background: var(--green-dim); color: var(--green); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .cashflow-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .cashflow-row:last-child { border-bottom: none; }
+  .cashflow-row .name { color: var(--muted); }
+  .cashflow-row .amount { font-family: 'DM Mono', monospace; font-weight: 500; }
+
+  .surplus-bar {
+    margin-top: 1rem;
+    background: var(--bg3);
+    border-radius: 8px;
+    overflow: hidden;
+    height: 8px;
+  }
+
+  .surplus-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), #059669);
+    border-radius: 8px;
+    width: 6.6%;
+  }
+
+  .surplus-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  @media (max-width: 600px) {
+    .grid2 { grid-template-columns: 1fr; }
+    body { padding: 1.2rem 1rem; }
+    .metric-value { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>🏠 우리 집 대시보드</h1>
+    <p>자산 · 투자 · 가계부 종합 현황</p>
+  </div>
+  <div class="date-badge">2026년 기준</div>
+</header>
+
+<p class="section-label">자산 현황</p>
+<div class="metric-grid">
+  <div class="metric">
+    <div class="metric-label">부동산 자산</div>
+    <div class="metric-value neu">15.3억</div>
+    <div class="metric-sub">비유동성</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">유동성 자산</div>
+    <div class="metric-value neu">1.6억</div>
+    <div class="metric-sub">ETF · 코인 · 현금</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">총 부채</div>
+    <div class="metric-value neg">−6.2억</div>
+    <div class="metric-sub">대출 + 전세보증금</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">순자산 (추정)</div>
+    <div class="metric-value pos">10.7억</div>
+    <div class="metric-sub">부동산 + 유동 − 부채</div>
+  </div>
+</div>
+
+<p class="section-label">투자 포트폴리오</p>
+<div class="grid2">
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>유동자산 배분</div>
+    <div class="legend">
+      <span><span class="leg-dot" style="background:#60A5FA"></span>나스닥100</span>
+      <span><span class="leg-dot" style="background:#34D399"></span>S&P500</span>
+      <span><span class="leg-dot" style="background:#F87171"></span>반도체ETF</span>
+      <span><span class="leg-dot" style="background:#A78BFA"></span>테크TOP10</span>
+      <span><span class="leg-dot" style="background:#FBBF24"></span>비트코인</span>
+      <span><span class="leg-dot" style="background:#FB923C"></span>이더리움</span>
+      <span><span class="leg-dot" style="background:#4ADE80"></span>솔라나</span>
+      <span><span class="leg-dot" style="background:#94A3B8"></span>삼성전자</span>
+      <span><span class="leg-dot" style="background:#475569"></span>현금</span>
+    </div>
+    <div style="position:relative;height:190px;">
+      <canvas id="donutChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--amber)"></span>목표 vs 현재 비중</div>
+    <div class="legend">
+      <span><span class="leg-dot" style="background:#60A5FA"></span>현재(%)</span>
+      <span><span class="leg-dot" style="background:#1E3A5F"></span>목표(%)</span>
+    </div>
+    <div style="position:relative;height:190px;">
+      <canvas id="allocationChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<p class="section-label">월 현금흐름</p>
+<div class="card" style="margin-bottom:12px;">
+  <div class="grid2" style="gap:10px;margin-bottom:1rem;">
+    <div class="metric" style="background:var(--bg3);">
+      <div class="metric-label">총 월 수입</div>
+      <div class="metric-value pos">+1,397만</div>
+      <div class="metric-sub">삼성전자 + 일라이릴리 + 수당</div>
+    </div>
+    <div class="metric" style="background:var(--bg3);">
+      <div class="metric-label">총 월 지출·투자</div>
+      <div class="metric-value neg">−1,305만</div>
+      <div class="metric-sub">고정비 + 투자 + 대출</div>
+    </div>
+  </div>
+  <div class="grid2" style="gap:10px;">
+    <div class="metric" style="background:var(--bg3);">
+      <div class="metric-label">김진우 잔고</div>
+      <div class="metric-value pos">+56만</div>
+      <div class="metric-sub">월 여유자금</div>
+    </div>
+    <div class="metric" style="background:var(--bg3);">
+      <div class="metric-label">정유희 잔고</div>
+      <div class="metric-value pos">+35만</div>
+      <div class="metric-sub">월 여유자금</div>
+    </div>
+  </div>
+  <div class="surplus-bar" style="margin-top:1.2rem;"></div>
+  <div class="surplus-label">월 저축률 약 6.6% (92만원 / 1,397만원)</div>
+</div>
+
+<p class="section-label">고정비 · 투자</p>
+<div class="grid2">
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--red)"></span>월 고정비</div>
+    <table class="rt">
+      <tr><td class="lbl">대출 (주담대+학자금)</td><td style="text-align:right;font-family:'DM Mono',monospace">−111만</td></tr>
+      <tr><td class="lbl">생활비</td><td style="text-align:right;font-family:'DM Mono',monospace">−130만</td></tr>
+      <tr><td class="lbl">보험료 합계</td><td style="text-align:right;font-family:'DM Mono',monospace">−94만</td></tr>
+      <tr><td class="lbl">용돈 (진우+유희)</td><td style="text-align:right;font-family:'DM Mono',monospace">−90만</td></tr>
+      <tr><td class="lbl">양육비 (어머니 2분)</td><td style="text-align:right;font-family:'DM Mono',monospace">−180만</td></tr>
+      <tr><td class="lbl">교육비</td><td style="text-align:right;font-family:'DM Mono',monospace">−64만</td></tr>
+      <tr><td class="lbl">관리비·통신비</td><td style="text-align:right;font-family:'DM Mono',monospace">−55만</td></tr>
+      <tr><td class="lbl">청약</td><td style="text-align:right;font-family:'DM Mono',monospace">−4만</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--green)"></span>월 투자</div>
+    <table class="rt">
+      <tr><td class="lbl">연금저축펀드</td><td style="text-align:right"><span class="badge bb">−50만</span></td></tr>
+      <tr><td class="lbl">IRP (진우+유희)</td><td style="text-align:right"><span class="badge bb">−50만</span></td></tr>
+      <tr><td class="lbl">ISA (진우+유희)</td><td style="text-align:right"><span class="badge bb">−265만</span></td></tr>
+      <tr><td class="lbl">비트코인 자동적립</td><td style="text-align:right"><span class="badge by">−100만</span></td></tr>
+      <tr><td class="lbl">해외계좌 직접투자</td><td style="text-align:right"><span class="badge bb">−55만</span></td></tr>
+      <tr><td class="lbl">리프레시·비상금</td><td style="text-align:right"><span class="badge bg">−70만</span></td></tr>
+    </table>
+  </div>
+</div>
+
+<p class="section-label">부채 현황</p>
+<div class="card">
+  <table class="rt">
+    <tr>
+      <td class="lbl">주택담보대출</td>
+      <td><span class="badge br">1억 8,285만원</span></td>
+      <td style="text-align:right;font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">월 −88.5만 (10일)</td>
+    </tr>
+    <tr>
+      <td class="lbl">학자금 대출</td>
+      <td><span class="badge br">1,301만원</span></td>
+      <td style="text-align:right;font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">월 −22.5만 (25일)</td>
+    </tr>
+    <tr>
+      <td class="lbl">목포 코아루 (전세)</td>
+      <td><span class="badge by">2억 5,500만원</span></td>
+      <td style="text-align:right;font-size:11px;color:var(--muted)">임차인 보증금</td>
+    </tr>
+    <tr>
+      <td class="lbl">목포 경남 아너스빌 (전세)</td>
+      <td><span class="badge by">1억 7,300만원</span></td>
+      <td style="text-align:right;font-size:11px;color:var(--muted)">임차인 보증금</td>
+    </tr>
+  </table>
+</div>
+
+<script>
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['나스닥100','S&P500','반도체ETF','테크TOP10','비트코인','이더리움','솔라나','삼성전자','현금'],
+    datasets: [{
+      data: [20151285,18762405,25412400,25090560,12500000,12380000,6810000,41280000,63000000],
+      backgroundColor: ['#60A5FA','#34D399','#F87171','#A78BFA','#FBBF24','#FB923C','#4ADE80','#94A3B8','#475569'],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (c) => ' ' + c.label + ': ' + Math.round(c.parsed/10000).toLocaleString() + '만원' } }
+    },
+    cutout: '62%'
+  }
+});
+
+new Chart(document.getElementById('allocationChart'), {
+  type: 'bar',
+  data: {
+    labels: ['나스닥100','S&P500','반도체','테크10','비트코인','현금'],
+    datasets: [
+      { label: '현재(%)', data: [12.2,11.4,15.4,15.2,7.6,38.2], backgroundColor: '#2563EB', borderRadius: 4 },
+      { label: '목표(%)', data: [45,10,10,10,20,5], backgroundColor: '#1E3A5F', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: {
+        max: 50,
+        ticks: { callback: (v) => v + '%', color: '#6B7280', font: { size: 10 } },
+        grid: { color: '#2A2D35' }
+      },
+      x: {
+        ticks: { color: '#6B7280', font: { size: 10 }, autoSkip: false },
+        grid: { display: false }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
